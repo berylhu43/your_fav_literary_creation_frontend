@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+  Ledger — design tokens.
+  A personal media archive typeset like a catalog index:
+  ink on warm paper, poster art carries the color, chrome stays quiet.
+  Three type roles — serif for titles, sans for body, mono for metadata.
+*/
+
+@theme {
+  /* Palette */
+  --color-paper: #fafaf8; /* warm off-white background */
+  --color-paper-raised: #f4f3ef; /* hover / inset fills */
+  --color-ink: #1b1b19; /* primary text */
+  --color-muted: #77746c; /* metadata, secondary text */
+  --color-faint: #a5a29a; /* placeholder, tertiary */
+  --color-line: #e7e4dd; /* hairline rules */
+  --color-line-strong: #d6d2c8; /* stronger dividers */
+  --color-accent: #2e4b6b; /* ink-blue — links, focus, active */
+  --color-accent-soft: #eef1f5; /* accent-tinted fill */
+  --color-danger: #8a3324; /* destructive actions */
+
+  /* Type families */
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+
+  /* Radius — nearly square; a ledger has corners, not pills */
+  --radius: 3px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* shadcn/ui token bridge — mapped onto the ledger palette so the
+   copied primitives inherit the design system rather than fight it. */
+:root {
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ink);
+  --primary-foreground: var(--color-paper);
+  --secondary: var(--color-paper-raised);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-paper-raised);
+  --muted-foreground: var(--color-muted);
+  --accent: var(--color-accent);
+  --accent-foreground: var(--color-paper);
+  --destructive: var(--color-danger);
+  --destructive-foreground: var(--color-paper);
+  --border: var(--color-line);
+  --input: var(--color-line-strong);
+  --ring: var(--color-accent);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    font-feature-settings: "cv05" 1, "ss01" 1;
+  }
+
+  /* Selection reads like a highlighter over the ledger */
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+
+  /* Visible keyboard focus everywhere (quality floor) */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 1px;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+}
+
+@layer utilities {
+  /* The mono metadata line that heads every catalog entry:
+     small, tracked-out, upper — a bibliographic tag. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Reduced motion: honor the OS setting */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
