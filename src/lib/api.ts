@@ -155,11 +155,23 @@ export const api = {
   },
 
   // --- Recommendations (Home) ---
-  recommend(query: string, mediaTypes: MediaType[], signal?: AbortSignal) {
+  recommend(
+    query: string,
+    mediaTypes: MediaType[],
+    opts?: { regenerate?: boolean; signal?: AbortSignal },
+  ) {
+    // `regenerate` is optional and defaults to false server-side — omit it for
+    // normal requests, send `true` only for an explicit user re-roll (bypasses
+    // the server's per-query cache and generates a fresh, slow batch).
+    const body: { query: string; media_types: MediaType[]; regenerate?: boolean } = {
+      query,
+      media_types: mediaTypes,
+    };
+    if (opts?.regenerate) body.regenerate = true;
     return request<RecommendationsResponse>("/api/recommendations/", {
       method: "POST",
-      body: { query, media_types: mediaTypes },
-      signal,
+      body,
+      signal: opts?.signal,
     });
   },
   pickRecommendation(title: string, mediaType: MediaType) {
@@ -194,7 +206,7 @@ export const api = {
     // Auth is optional here: sending the token splits out `my_review`.
     return request<WorkReviews>(`/api/catalog/${id}/reviews/`);
   },
-  selectWork(externalId: number | string, mediaType: MediaType) {
+  selectWork(externalId: string, mediaType: MediaType) {
     return request<Work>("/api/catalog/select/", {
       method: "POST",
       body: { external_id: externalId, media_type: mediaType },

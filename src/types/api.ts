@@ -10,7 +10,8 @@ export type MediaType = "movie" | "tv" | "book";
 export interface Artist {
   id: number;
   name: string;
-  profile_url: string | null;
+  /** Empty string when no image (never null). */
+  profile_url: string;
 }
 
 /** Credits grouped by role on a full Work. Any group may be empty. */
@@ -46,7 +47,7 @@ export interface Work {
 export interface SlimWork {
   // Numeric (TMDB) for movies/tv, but a string (Google Books id) for books.
   // The contract shows only the numeric case; live responses use both.
-  external_id: number | string;
+  external_id: string;
   media_type: MediaType;
   title: string;
   year: string | null;

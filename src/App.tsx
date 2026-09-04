@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireAuth } from "@/components/RequireAuth";
 import { HomePage } from "@/pages/HomePage";
+import { RecommendationsPage } from "@/pages/RecommendationsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { WorkDetailPage } from "@/pages/WorkDetailPage";
@@ -14,6 +15,14 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
+        <Route
+          path="recommendations"
+          element={
+            <RequireAuth>
+              <RecommendationsPage />
+            </RequireAuth>
+          }
+        />
         <Route path="discovery" element={<DiscoveryPage />} />
         <Route path="work/:id" element={<WorkDetailPage />} />
         <Route path="artist/:id" element={<ArtistDetailPage />} />

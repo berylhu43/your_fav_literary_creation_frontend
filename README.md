@@ -4,22 +4,6 @@ A React SPA for a personal media tracker: get recommendations, discover films/se
 
 Design direction is a minimalist **"Ledger"** — ink on warm paper, poster art carries the color, a catalog-index typographic system (Newsreader serif for titles, Inter for body, IBM Plex Mono for metadata).
 
----
-
-## ⚠️ Contract corrections (live responses differ from the doc)
-
-The contract says *"if anything here differs from the live response, the live response wins."* Four differences were found against the running backend and handled in the frontend. **The backend owner should reconcile these in `api_contract_for_frontend.md`:**
-
-
-
-1. **`SlimWork.external_id` is a *string* for books.**
-   The contract shows only the numeric case (`27205`). For books the id is a Google Books string (e.g. `"e_9MDwAAQBAJ"`); movies/tv stay numeric. Typed as `number | string`, and `POST /api/catalog/select/` is sent the value as-is. Verified end-to-end (a book search result opens correctly). — `src/types/api.ts`, `src/lib/api.ts`
-
-2. **`profile_url` can be an empty string `""`, not just a URL.**
-   Seen on artist credits (and it's currently `""` for every artist in the test data). Treated as "no image": Work Detail shows text-only credits, and Artist Detail falls back to an initials placeholder. — `src/pages/ArtistDetailPage.tsx`
-
-3. **Book cover URLs are `http://books.google.com/...` (not HTTPS).**
-   These load fine on the `http://localhost` dev origin, but a browser will **block them as mixed content when the app is served over HTTPS**. No frontend change is possible under the current contract — the backend should return HTTPS URLs (or proxy them) before production. — affects book posters in Discovery/Artist pages.
 
 ---
 

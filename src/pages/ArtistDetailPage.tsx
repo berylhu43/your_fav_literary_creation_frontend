@@ -1,3 +1,4 @@
+import { useState, type KeyboardEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { ApiError } from "@/lib/api";
@@ -5,6 +6,11 @@ import { useArtist } from "@/hooks/useCatalog";
 import type { ArtistDetail, SlimWork } from "@/types/api";
 import { SlimWorkCard } from "@/components/SlimWorkCard";
 import { ErrorState, LoadingLine } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/** How many credits to reveal at a time in each filmography tab. */
+const PAGE_SIZE = 20;
 
 export function ArtistDetailPage() {
   const { id } = useParams();
@@ -67,7 +73,7 @@ function ArtistView({ data }: { data: ArtistDetail }) {
         <div className="w-32 shrink-0 sm:w-40">
           {hasImage ? (
             <img
-              src={artist.profile_url!}
+              src={artist.profile_url}
               alt={`Portrait of ${artist.name}`}
               className="aspect-[2/3] w-full border border-line object-cover"
               loading="lazy"
@@ -101,29 +107,129 @@ function ArtistView({ data }: { data: ArtistDetail }) {
             </p>
           </div>
         ) : (
-          <>
-            <FilmographySection title="Acting" items={cast} />
-            <FilmographySection title="Crew" items={crew} />
-          </>
+          <FilmographyTabs cast={cast} crew={crew} />
         )}
       </div>
     </>
   );
 }
 
-function FilmographySection({ title, items }: { title: string; items: SlimWork[] }) {
-  if (items.length === 0) return null;
+type TabKey = "cast" | "crew";
+
+const TAB_ORDER: TabKey[] = ["cast", "crew"];
+const TAB_LABELS: Record<TabKey, string> = { cast: "Cast", crew: "Crew" };
+
+/**
+ * Cast / crew tabs. Both arrays are already in hand from the single artist
+ * response, so switching tabs is pure client state — no refetch. Both panels
+ * stay mounted (the inactive one hidden), so already-loaded posters are never
+ * re-requested on switch; `loading="lazy"` still defers off-screen and
+ * hidden-tab images until they're shown or scrolled into view.
+ */
+function FilmographyTabs({ cast, crew }: { cast: SlimWork[]; crew: SlimWork[] }) {
+  const [active, setActive] = useState<TabKey>("cast");
+  // How many credits are revealed in each tab. Independent per tab, so
+  // expanding Cast survives a trip to Crew and back.
+  const [visible, setVisible] = useState<Record<TabKey, number>>({
+    cast: PAGE_SIZE,
+    crew: PAGE_SIZE,
+  });
+  const items: Record<TabKey, SlimWork[]> = { cast, crew };
+
+  function handleKey(e: KeyboardEvent) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const current = TAB_ORDER.indexOf(active);
+    const delta = e.key === "ArrowRight" ? 1 : -1;
+    const next = TAB_ORDER[(current + delta + TAB_ORDER.length) % TAB_ORDER.length];
+    setActive(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  }
+
   return (
-    <section className="mb-14">
-      <div className="mb-6 flex items-baseline justify-between border-t border-line pt-6">
-        <h2 className="font-serif text-2xl text-ink">{title}</h2>
-        <span className="meta">{items.length}</span>
+    <>
+      <div
+        role="tablist"
+        aria-label="Filmography"
+        className="flex gap-8 border-b border-line"
+      >
+        {TAB_ORDER.map((key) => {
+          const selected = active === key;
+          return (
+            <button
+              key={key}
+              id={`tab-${key}`}
+              role="tab"
+              type="button"
+              aria-selected={selected}
+              aria-controls={`panel-${key}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActive(key)}
+              onKeyDown={handleKey}
+              className={cn(
+                "relative -mb-px flex items-baseline gap-2 border-b-2 pb-3 font-mono text-[0.72rem] uppercase tracking-[0.1em] transition-colors",
+                selected
+                  ? "border-accent text-ink"
+                  : "border-transparent text-muted hover:text-ink",
+              )}
+            >
+              {TAB_LABELS[key]}
+              <span className="text-[0.7rem] text-faint">{items[key].length}</span>
+            </button>
+          );
+        })}
       </div>
-      <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {items.map((item, i) => (
-          <SlimWorkCard key={`${item.media_type}-${item.external_id}-${i}`} item={item} />
-        ))}
-      </ul>
-    </section>
+
+      {TAB_ORDER.map((key) => {
+        const all = items[key];
+        const shown = Math.min(visible[key], all.length);
+        const remaining = all.length - shown;
+        return (
+          <div
+            key={key}
+            id={`panel-${key}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${key}`}
+            hidden={active !== key}
+            className="mt-8"
+          >
+            {all.length === 0 ? (
+              <p className="py-12 text-muted">
+                No {TAB_LABELS[key].toLowerCase()} credits for this artist.
+              </p>
+            ) : (
+              <>
+                <CreditGrid items={all.slice(0, shown)} />
+                {remaining > 0 && (
+                  <div className="mt-12 flex flex-col items-center gap-3">
+                    <p className="meta">
+                      Showing {shown} of {all.length}
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        setVisible((v) => ({ ...v, [key]: v[key] + PAGE_SIZE }))
+                      }
+                    >
+                      Load {Math.min(PAGE_SIZE, remaining)} more
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function CreditGrid({ items }: { items: SlimWork[] }) {
+  return (
+    <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      {items.map((item, i) => (
+        <SlimWorkCard key={`${item.media_type}-${item.external_id}-${i}`} item={item} />
+      ))}
+    </ul>
   );
 }
