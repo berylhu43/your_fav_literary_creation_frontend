@@ -1,0 +1,16 @@
+<!-- macOS app icon: 824x824 rounded square on a 1024 canvas (Apple's icon grid).
+     Same artwork as public/ledger.svg, which stays full-bleed for the favicon. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="0.4" stdDeviation="0.45" flood-color="#000" flood-opacity="0.3" />
+    </filter>
+  </defs>
+  <g transform="translate(100 100) scale(25.75)">
+    <rect width="32" height="32" rx="7.2" fill="#1b1b19" filter="url(#shadow)" />
+    <line x1="9" y1="9" x2="23" y2="9" stroke="#fafaf8" stroke-width="1.6" />
+    <line x1="9" y1="14" x2="23" y2="14" stroke="#fafaf8" stroke-width="1.6" />
+    <line x1="9" y1="19" x2="18" y2="19" stroke="#fafaf8" stroke-width="1.6" />
+    <circle cx="21" cy="22" r="2.3" fill="#2e4b6b" stroke="#fafaf8" stroke-width="1" />
+  </g>
+</svg>
