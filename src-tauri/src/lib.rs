@@ -15,15 +15,20 @@ const BACKEND_ADDR: &str = "127.0.0.1:8000";
 /// The local Django backend this app started, if any. Killed when the app exits.
 struct Backend(Mutex<Option<Child>>);
 
-/// Where the Django project lives. A GUI app launched from Finder doesn't see
-/// shell env vars, so the build-time value is the one that normally applies;
-/// the runtime var is there for launching from a terminal.
+/// Where the Django project lives. build.rs bakes in the build-time location;
+/// a runtime env var (only seen when launched from a terminal) overrides it.
 fn backend_dir() -> PathBuf {
   std::env::var("MEDIA_LEDGER_BACKEND_DIR")
-    .ok()
-    .or_else(|| option_env!("MEDIA_LEDGER_BACKEND_DIR").map(String::from))
     .map(PathBuf::from)
-    .unwrap_or_else(|| PathBuf::from("/Users/yuxuanhu/Desktop/your_fav_literary_creation"))
+    .unwrap_or_else(|_| PathBuf::from(env!("MEDIA_LEDGER_BACKEND_DIR")))
+}
+
+fn venv_python(dir: &std::path::Path) -> PathBuf {
+  if cfg!(windows) {
+    dir.join(".venv").join("Scripts").join("python.exe")
+  } else {
+    dir.join(".venv").join("bin").join("python")
+  }
 }
 
 fn backend_is_up() -> bool {
@@ -40,7 +45,7 @@ fn start_backend(app: &tauri::App) -> Option<Child> {
   }
 
   let dir = backend_dir();
-  let python = dir.join(".venv/bin/python");
+  let python = venv_python(&dir);
   if !python.exists() {
     log::error!("no virtualenv python at {}", python.display());
     return None;
