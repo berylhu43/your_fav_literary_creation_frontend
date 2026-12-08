@@ -81,3 +81,20 @@ The typed API client (`src/lib/api.ts`) is the only place that talks to the back
 ## Not built
 
 - **Wishlist** — marked unavailable in the contract.
+
+## Desktop app (Tauri)
+
+The same SPA is packaged as a native desktop app with [Tauri 2](https://tauri.app), for local use against the Django backend on `127.0.0.1:8000`.
+
+Prerequisites: the Rust toolchain (`rustup`) in addition to Node.
+
+```bash
+npm run desktop:dev     # opens a native window against the Vite dev server
+npm run desktop:build   # builds the app into src-tauri/target/release/bundle/
+```
+
+- **The app starts the backend itself.** On launch it runs `.venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload` in the backend project and stops it on quit. If something is already listening on port 8000 (you started Django yourself), it uses that and starts nothing.
+- The backend location defaults to `~/Desktop/your_fav_literary_creation`. To change it, set `MEDIA_LEDGER_BACKEND_DIR` when building (or when launching from a terminal).
+- Backend output goes to `~/Library/Logs/com.berylhu43.medialedger/backend.log`.
+- The backend allows the Tauri origins in CORS: `tauri://localhost` (macOS/Linux) and `http://tauri.localhost` (Windows).
+- Routing uses `HashRouter`, because there is no server in the app to fall back to `index.html` on deep links.
